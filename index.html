@@ -44,13 +44,12 @@
             <h3 id="independent-title">Independent AI Developer</h3>
             <p class="role">2025 – Present</p>
           </header>
-          <p>I design, build, and operate LLM applications end to end, across my own products and community collaborations, with cloud-hosted services in daily use. Most examples below come from the <a href="/icoc/">Narrative Memory Engine</a>.</p>
+          <p>I design, build, and operate LLM applications end to end, across my own products and community collaborations, with cloud-hosted services in daily use.</p>
           <ul class="details">
-            <li>I split judgment from generation. Closed questions go to a fast decision model that returns a probability; only prose goes to a generative model. The decisions run in parallel with retrieval, so narration starts about <strong>350 ms</strong> after a request arrives and a full turn takes about <strong>3 s</strong>.</li>
-            <li>The application holds the state, not the conversation. Anything that must stay true lives in engine state, and the prompt is rebuilt from it each turn. Text the user has not unlocked is never sent to the model, so a leak is ruled out by construction instead of by instruction.</li>
-            <li>Each decision has its own threshold, set from measured separation on a labelled test set, and a change ships only if replayed games improve. The analysis tooling is open source as <a href="/s1scope/">s1scope</a>.</li>
-            <li>Outside games, I am the sole developer of a patented expert-review system in daily use at a large institution. It combines image processing, LLM classification, and structured data population, replacing manual inspection and form filling that were spread across several tools.</li>
-            <li>Other services cover document and workflow automation, with tool orchestration, MCP integrations, structured outputs, and failure handling. I choose and route models by comparing quality, latency, reliability, and cost in real workflows.</li>
+            <li>Build agent workflows and document automation with retrieval, tool orchestration, MCP integrations, structured outputs, and failure handling.</li>
+            <li>Combine fast decision models with generative models, keeping application state outside the conversation and choosing what context and memory each step needs to balance quality, latency, and cost.</li>
+            <li>Evaluate and route models using labelled test sets, replay of recorded sessions, and human review, with open-source tooling for threshold tuning.</li>
+            <li>Sole developer of a patented expert-review system combining image processing and LLM classification, in daily use at a large institution.</li>
           </ul>
         </article>
         <article class="entry" aria-labelledby="uber-title">
