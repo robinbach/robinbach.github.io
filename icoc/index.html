@@ -28,7 +28,8 @@
       <h1 id="narrative-memory-title">Narrative Memory Engine</h1>
       <p class="positioning">A managed-memory interactive narrative system where a language model handles prose while an engine maintains story state, controlled context, and deterministic rules.</p>
       <p class="intro-copy">The player types what their investigator says or does. A model plays the keeper: it describes the scene and speaks for the people in the house. What it cannot do is leak the mystery or lose track of the world, because it is never shown the parts of the script the player has not earned, and everything that must stay consistent is recorded by the engine and handed back to it each turn.</p>
-      <div class="cta"><a class="button" href="architecture.html">See the architecture, layer by layer <span aria-hidden="true">→</span></a></div>
+      <div class="cta"><a class="button" href="https://icoc-302123435925.us-central1.run.app/">Play it <span aria-hidden="true">↗</span></a><a class="button" href="architecture.html">See the architecture, layer by layer <span aria-hidden="true">→</span></a></div>
+      <p class="project-note">The game needs a Google sign-in. Two cases are playable: a short demo in English or Chinese, and a longer case in Chinese with an in-game clock.</p>
       <nav class="actions" aria-label="Showcase sections"><a href="#play">Play</a><a href="#turn">One turn</a><a href="#state">State</a><a href="#challenges">Challenges</a><a href="#authoring">Authoring</a></nav>
     </section>
     <section class="showcase-section" id="play" aria-labelledby="play-title">
@@ -50,7 +51,7 @@
     </section>
     <section class="showcase-section" id="turn" aria-labelledby="turn-title">
       <h2 id="turn-title">One turn, three kinds of model call</h2>
-      <p class="showcase-copy">A turn is a short pipeline. Before the keeper writes anything, a decision model (TypeSafe Jev) answers closed questions about the player's line, in three requests. Two go out at once, alongside memory retrieval: is this line out of character, and is the player setting off for another room. The third comes after the move: does the line meet the discovery condition of each clue now in reach, is evidence being shown to someone in the room, is a carried item handed over, is this an accusation. Each answer is a choice and a probability, not prose. The engine applies whatever clears its threshold: it moves the player, reveals the clues, records the evidence, and only then builds the keeper's view from current state.</p>
+      <p class="showcase-copy">A turn is a short pipeline. Before the keeper writes anything, a decision model (TypeSafe Jev) answers closed questions about the player's line, in three requests. Two go out at once, alongside memory retrieval: is this line out of character, and is the player setting off for another room (and, in cases with a clock, how long the action takes). The third comes after the move: does the line meet the discovery condition of each clue now in reach, is evidence being shown to someone in the room, is a carried item handed over, is this an accusation. Each answer is a choice and a probability, not prose. The engine applies whatever clears its threshold: it moves the player, reveals the clues, records the evidence, and only then builds the keeper's view from current state.</p>
       <figure>
         <a href="images/turn-pipeline.svg" aria-label="Open full-size diagram: the pipeline for one turn, from the player's line to updated engine state.">
           <img src="images/turn-pipeline.svg" width="960" height="400" loading="lazy" decoding="async" alt="Diagram of one turn: player line, decisions and memory retrieval, engine, keeper model, reply, then a recorder model that feeds validated changes back into engine state.">
@@ -78,7 +79,7 @@
       </figure>
     </section>
     <section class="showcase-section" id="challenges" aria-labelledby="challenges-title">
-      <h2 id="challenges-title">Seven problems and how they were solved</h2>
+      <h2 id="challenges-title">Eight problems and how they were solved</h2>
       <p class="showcase-copy">Each of these came up in play or testing, and each solution was kept only after replays showed it helped. The numbers come from the project's own test suites and from a recorded 44-turn scripted game; the <a href="architecture.html">architecture page</a> gives the per-layer measurements.</p>
       <div class="challenges">
         <article class="challenge" aria-labelledby="ch1">
@@ -113,6 +114,7 @@
               <li>One closed question: where is the player setting off for this turn? The answer is a choice with a probability. The engine moves the player at 0.6 or above, unless “staying” scores 0.8 or more.</li>
               <li>When a line names several places, a second round asks for each place whether the player sets off for it this turn. Places at 0.7 or above pass. The player goes to the first stop and the keeper is told about the rest.</li>
               <li>For each person present, the same request asks whether they come along. Companions follow for a set number of turns and then go back to where they usually are.</li>
+              <li>The options name places only. Room descriptions used to be part of them, and a line that merely recalled an object pulled the player toward the room that held it. Descriptions are now used only to resolve names.</li>
             </ul></dd>
             <dt>Measured</dt>
             <dd class="measured">On the decision test set: 9 wrong moves in 288 lines that should not move the player, and 2 misses in 81 lines that should.</dd>
@@ -190,10 +192,29 @@
               <li>Every step of every turn can be logged with its time, its inputs and the model's answer.</li>
               <li>Six save snapshots are taken from one scripted game. A test matrix replays single lines at those snapshots, so a line about handing over an item is tested at a point where the player actually holds it.</li>
               <li>A fixed regression set of 27 lines in 40 cells, plus a decision test set of 764 lines and 290 out-of-character samples that runs in about 35 seconds.</li>
+              <li>Each case has its own checkpoints, regression lines and scripted full game, so a rule change is checked against both cases.</li>
+              <li>Every decision-model call from a test run is also written as an <a href="/s1scope/">s1scope</a> record, with its label and the threshold the engine applies, so thresholds are chosen from the recorded distributions.</li>
               <li>Automatic checks on saved games. Tests come in three sizes, picked by what the change touches.</li>
             </ul></dd>
             <dt>Measured</dt>
             <dd class="measured">A medium run, about 135 real turns, takes around 15 minutes. The last full run covered about 860 turns in 55 minutes and found no regressions.</dd>
+          </dl>
+        <article class="challenge" aria-labelledby="ch8">
+          <h3 id="ch8"><span>08</span>Time that passes</h3>
+          <dl>
+            <dt>Problem</dt>
+            <dd>In the second case some clues can only be found at night and some only in daylight. Players write “I wait until dark”, “I sit with her for a while”, or “I have to settle this before dawn”, and the game has to know what time it now is.</dd>
+            <dt>Why it is hard</dt>
+            <dd>A clock kept in the narration drifts. Reading a line as a long wait when it is not skips hours of the case, and the player cannot take it back.</dd>
+            <dt>Design</dt>
+            <dd><ul>
+              <li>The move request carries one more choice question: is this a moment, a task, a short wait, a wait until dark, or a wait until morning? It adds no request and no waiting time.</li>
+              <li>The engine turns the answer into minutes within that range, adds walking time between parts of the map, and decides day or night. The keeper is shown the time and told when dusk or dawn has passed.</li>
+              <li>Clues can require day or night, and the atmosphere text is picked by the hour.</li>
+              <li>Jumping to nightfall or morning needs a probability of 0.8 or more. Below that the turn counts as a moment, so an unsure answer costs a few minutes, never hours.</li>
+            </ul></dd>
+            <dt>Measured</dt>
+            <dd class="measured">Real waits scored 0.93 to 1.00. “Find him before dawn”, which is not a wait, scored 0.42 to 0.46 and no longer moves the clock to morning.</dd>
           </dl>
         </article>
       </div>
@@ -202,6 +223,7 @@
       <h2 id="authoring-title">Cases are data</h2>
       <p class="showcase-copy">A case is a folder of hand-written files: public setting, locations and their links, characters and where they usually are, items, clues, and the charges that can be proven. Conditions throughout use one small vocabulary, known and unknown clues, so the same check decides when a clue is discoverable, when a character appears, when a hint is due, and which lines the epilogue includes. The loader rejects anything it does not recognize and says how to fix it.</p>
       <p class="showcase-copy">The same split applies to authors as to models: a writer describes what is true and when it can be found, and never has to script what the keeper says. An automated player can run a whole case end to end, which makes a new case, or a change to the rules, something that can be tried in minutes.</p>
+      <p class="showcase-copy">The second case was written this way. It has nine places in two parts of a town, five people, and 31 clues, two charges where one suspect's confession proves part of the charge against another, and an optional clock that the demo case does not use.</p>
     </section>
     <section class="showcase-section" aria-labelledby="design-title">
       <h2 id="design-title">Design tradeoffs</h2>
@@ -215,7 +237,7 @@
           <li>With models in the loop, a change that fixes one line can break three others. Every turn can be logged in full and replayed offline, so a rule is kept only if recorded games get better.</li>
         </ul>
       </article>
-      <p class="project-note showcase-copy">Built with TypeScript, React, and Express, the OpenAI API for narration, recording, and embeddings, and TypeSafe Jev for decisions. The interface and story content support localization. The screenshots show a real recorded English-language playthrough, captured early enough not to spoil the case.</p>
+      <p class="project-note showcase-copy">Built with TypeScript, React, and Express, the OpenAI API for narration, recording, and embeddings, and TypeSafe Jev for decisions. Cases can be written in English or Chinese. The screenshots show a real recorded English-language playthrough, captured early enough not to spoil the case.</p>
     </section>
     <footer><a href="/#projects">← Back to projects</a></footer>
   </main>

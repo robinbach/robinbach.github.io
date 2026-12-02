@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <script src="/analytics.js" async></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="s1scope by Jianing Wang: an open-source local viewer for logged decision-model calls, showing per-question probability distributions, thresholds, calibration, and run-to-run changes.">
+  <meta name="description" content="s1scope by Jianing Wang: an open-source local viewer for logged decision-model calls, showing per-question probability distributions, thresholds, calibration, ranking quality, and changes across runs and service versions.">
   <meta name="theme-color" content="#f3f2ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111614" media="(prefers-color-scheme: dark)">
   <title>s1scope — Jianing Wang</title>
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Jianing Wang">
   <meta property="og:title" content="s1scope — Jianing Wang">
-  <meta property="og:description" content="s1scope by Jianing Wang: an open-source local viewer for logged decision-model calls, showing per-question probability distributions, thresholds, calibration, and run-to-run changes.">
+  <meta property="og:description" content="s1scope by Jianing Wang: an open-source local viewer for logged decision-model calls, showing per-question probability distributions, thresholds, calibration, ranking quality, and changes across runs and service versions.">
   <meta property="og:url" content="https://robinbach.github.io/s1scope/">
   <meta property="og:image" content="https://robinbach.github.io/s1scope/images/01-overview.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -26,38 +26,66 @@
     <section class="intro showcase-intro" aria-labelledby="s1scope-title">
       <p class="eyebrow">Project showcase / Open source, MIT</p>
       <h1 id="s1scope-title">s1scope</h1>
-      <p class="positioning">A local viewer for logged decision-model calls: per-question probability distributions, thresholds, calibration, and run-to-run changes.</p>
+      <p class="positioning">A local viewer for logged decision-model calls: per-question probability distributions, thresholds, calibration, ranking quality, and changes across runs and service versions.</p>
       <p class="intro-copy">Decision models answer typed questions with probabilities instead of text. Running one in production means choosing a threshold for each question and knowing what that threshold costs: how many wrong answers get through, how many right ones get stopped, and whether the probabilities mean what they say. s1scope (System One Scope) reads calls you have already logged against the System One API and answers those questions per question.</p>
       <div class="actions">
         <a class="button" href="https://github.com/robinbach/s1scope">Source on GitHub <span aria-hidden="true">↗</span></a>
       </div>
-      <nav class="actions" aria-label="Showcase sections"><a href="#questions">Per question</a><a href="#versions">Question versions</a><a href="#compare">Compare runs</a><a href="#records">Records</a><a href="#logging">Logging</a></nav>
+      <nav class="actions" aria-label="Showcase sections"><a href="#questions">Per question</a><a href="#analysis">Analysis</a><a href="#question-versions">Question versions</a><a href="#service-versions">Service versions</a><a href="#compare">Compare runs</a><a href="#records">Records</a><a href="#logging">Logging</a></nav>
     </section>
     <section class="showcase-section" id="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">One question at a time</h2>
-      <p class="showcase-copy">Every answer becomes a row: run, sample, question, probability, and the expected answer when a label exists. Picking a question shows the distribution of <code>p</code> colored by the expected answer, with the threshold drawn across it. False accepts, false rejects, precision, recall, Brier score, and expected calibration error update as the threshold moves. Any view can be split by run, model, backend, question version, or a tag recorded with the call.</p>
+      <p class="showcase-copy">Every answer becomes a row: run, sample, question, probability, and the expected answer when a label exists. Picking a question shows the distribution of <code>p</code> colored by the expected answer, with the threshold drawn across it. False accepts, false rejects, precision, recall, AUROC, Brier score, and expected calibration error update as the threshold moves. The Brier score is shown next to the score of always answering the base rate, so a number like 0.13 has something to be compared with. Any view can be split by run, model, backend, question version, service version, or a tag recorded with the call, and narrowed with filters in the sidebar.</p>
       <figure>
-        <a href="images/01-overview.jpg" aria-label="Open full-size image: s1scope overview for a yes/no question, split by language, with error counts and the distribution of p for each language.">
-          <img src="images/01-overview.jpg" width="2720" height="1720" loading="lazy" decoding="async" alt="s1scope overview for a yes/no question, split by language, with error counts and the distribution of p for each language.">
+        <a href="images/01-overview.jpg" aria-label="Open full-size image: s1scope overview for a yes/no question, split by language, with error counts, AUROC, Brier score against its baseline, and the distribution of p for each language.">
+          <img src="images/01-overview.jpg" width="2720" height="1720" loading="lazy" decoding="async" alt="s1scope overview for a yes/no question, split by language, with error counts, AUROC, Brier score against its baseline, and the distribution of p for each language.">
         </a>
-        <figcaption>Split by language, the German tickets show a large share of confident wrong answers that the pooled numbers hide.</figcaption>
+        <figcaption>Split by language, the German tickets hold most of the confident wrong answers that the pooled numbers hide.</figcaption>
+      </figure>
+      <p class="showcase-copy">The ROC curve shows how well <code>p</code> ranks yes above no, one curve per group, with a dot at the current threshold; clicking the curve picks a threshold. Next to it, the confusion matrix gives the four counts and the rates derived from them.</p>
+      <figure>
+        <a href="images/06-roc.jpg" aria-label="Open full-size image: ROC curves for English and German tickets next to the confusion matrix at threshold 0.5.">
+          <img src="images/06-roc.jpg" width="2032" height="1152" loading="lazy" decoding="async" alt="ROC curves for English and German tickets next to the confusion matrix at threshold 0.5.">
+        </a>
+        <figcaption>The same question ranks English tickets well (AUROC 0.974) and German ones much worse (0.765).</figcaption>
       </figure>
       <p class="showcase-copy">The reliability curve compares predicted <code>p</code> with the observed rate, and the threshold sweep shows both error counts at every threshold from 0 to 1, so the cost of moving a threshold is visible before it ships.</p>
       <figure>
         <a href="images/02-calibration.jpg" aria-label="Open full-size image: Reliability curves and threshold sweeps for each language.">
-          <img src="images/02-calibration.jpg" width="2040" height="920" loading="lazy" decoding="async" alt="Reliability curves and threshold sweeps for each language.">
+          <img src="images/02-calibration.jpg" width="2032" height="904" loading="lazy" decoding="async" alt="Reliability curves and threshold sweeps for each language.">
         </a>
         <figcaption>Calibration and the threshold sweep, split the same way.</figcaption>
       </figure>
     </section>
-    <section class="showcase-section" id="versions" aria-labelledby="versions-title">
-      <h2 id="versions-title">Question versions</h2>
+    <section class="showcase-section" id="analysis" aria-labelledby="analysis-title">
+      <h2 id="analysis-title">An analysis view for learning the metrics</h2>
+      <p class="showcase-copy">A separate Analysis tab holds eleven charts that answer narrower questions: the precision–recall curve with average precision, cumulative gain, how far apart the two classes sit (with the KS statistic), risk against coverage, F1, MCC and accuracy at every threshold, a cost curve with editable costs that finds the cheapest threshold, bootstrap intervals for AUROC and AUPRC, metrics per group, a confusion heatmap for multiple-choice questions, the stability of repeated samples, and latency. Curves follow the split, and a click on any of them picks the threshold.</p>
+      <figure>
+        <a href="images/07-analysis.jpg" aria-label="Open full-size image: Precision–recall curves and cumulative gain curves for English and German tickets.">
+          <img src="images/07-analysis.jpg" width="2032" height="1196" loading="lazy" decoding="async" alt="Precision–recall curves and cumulative gain curves for English and German tickets.">
+        </a>
+        <figcaption>The first two charts of the Analysis tab. Dashed lines show what a random ranking would reach.</figcaption>
+      </figure>
+      <p class="showcase-copy">Every chart and control has a “?” that opens the guide at the section explaining it. The guides ship inside the viewer and are written for someone meeting these metrics for the first time, and a test checks that every link still points at a heading that exists.</p>
+    </section>
+    <section class="showcase-section" id="question-versions" aria-labelledby="question-versions-title">
+      <h2 id="question-versions-title">Question versions</h2>
       <p class="showcase-copy">Question instructions change over time, and results from different wordings should not be pooled by accident. s1scope fingerprints the question exactly as it was sent, lists each version with its answer count and the runs that used it, and can split the charts by version.</p>
       <figure>
         <a href="images/03-versions.jpg" aria-label="Open full-size image: A question with two recorded versions, the instructions as sent, and the distribution of p split by version.">
           <img src="images/03-versions.jpg" width="2720" height="2120" loading="lazy" decoding="async" alt="A question with two recorded versions, the instructions as sent, and the distribution of p split by version.">
         </a>
-        <figcaption>Two wordings of the same question. The newer one separates the expected answers more cleanly.</figcaption>
+        <figcaption>Two wordings of the same question, each with its own distribution.</figcaption>
+      </figure>
+    </section>
+    <section class="showcase-section" id="service-versions" aria-labelledby="service-versions-title">
+      <h2 id="service-versions-title">Versions of the service under test</h2>
+      <p class="showcase-copy">A record can say which build of the calling application made it: service name, version, commit, and whether the working tree had local changes. The Versions page lines up every question across those builds: totals per version, a question-by-version matrix for the metric you pick, and two versions compared question by question. Any cell opens the dashboard filtered to that version, or the sample-by-sample comparison of two.</p>
+      <figure>
+        <a href="images/08-versions.jpg" aria-label="Open full-size image: The Versions page with three versions of a service, totals per version, and accuracy per question and version.">
+          <img src="images/08-versions.jpg" width="2720" height="1520" loading="lazy" decoding="async" alt="The Versions page with three versions of a service, totals per version, and accuracy per question and version.">
+        </a>
+        <figcaption>Three builds of a made-up helpdesk service. The largest gain is on one question, urgent, after its wording changed.</figcaption>
       </figure>
     </section>
     <section class="showcase-section" id="compare" aria-labelledby="compare-title">
@@ -67,7 +95,7 @@
         <a href="images/04-compare.jpg" aria-label="Open full-size image: Compare view showing two nightly runs, counts of samples that got worse or better, and a scatter of p in A against p in B.">
           <img src="images/04-compare.jpg" width="2720" height="2200" loading="lazy" decoding="async" alt="Compare view showing two nightly runs, counts of samples that got worse or better, and a scatter of p in A against p in B.">
         </a>
-        <figcaption>A prompt change between two nightly runs: 12 samples fixed, 1 broken, total errors from 20 to 9.</figcaption>
+        <figcaption>A question rewording between two nightly runs: 30 samples fixed, 9 broken, total errors from 65 to 44.</figcaption>
       </figure>
     </section>
     <section class="showcase-section" id="records" aria-labelledby="records-title">
@@ -82,10 +110,11 @@
     </section>
     <section class="showcase-section" id="logging" aria-labelledby="logging-title">
       <h2 id="logging-title">Logging and running it</h2>
-      <p class="showcase-copy">s1scope does not run evaluations. Calls are logged as JSONL, one call per line, by any backend that speaks <code>POST /v1/systemone</code>, such as TypeSafe Jev, Ollama’s local decision models, or OpenRouter. A small <code>fetch</code> wrapper records calls from Node and never writes the <code>Authorization</code> header. Labels can sit in the same files or separate ones.</p>
+      <p class="showcase-copy">s1scope does not run evaluations. Calls are logged as JSONL, one call per line, by any backend that speaks <code>POST /v1/systemone</code>, such as TypeSafe Jev, Ollama’s local decision models, or OpenRouter. A small <code>fetch</code> wrapper records calls from Node and never writes the <code>Authorization</code> header. Labels can sit in the same files or separate ones. <code>s1scope check</code> validates a log without starting the viewer, and a guide for coding agents covers converting another project’s test output.</p>
       <pre class="codeblock"><code>npm install
 npm run build
 npx tsx scripts/make-demo.ts
+node dist/src/cli.js check examples/demo
 node dist/src/cli.js view examples/demo
 # open http://127.0.0.1:4747/</code></pre>
     </section>
@@ -94,12 +123,14 @@ node dist/src/cli.js view examples/demo
       <article aria-label="s1scope implementation highlights">
         <ul class="details">
           <li>The viewer is local and read-only: it serves on 127.0.0.1 and reads log folders in place. Logs can hold private prompts and state, so nothing is uploaded.</li>
+          <li>Logs are indexed in DuckDB on first start. Later starts and page reloads read only new or changed files, so a run that finishes shows up without a restart. The JSONL files stay the source, and the index can be deleted at any time.</li>
           <li>A record can carry the threshold its application uses, and every count is computed at a threshold you can move.</li>
           <li>A shared sample id lines samples up across runs, so comparing two runs is a join, not a guess.</li>
-          <li>Calls are stored in a small, documented JSONL format that any language can write.</li>
+          <li>The whole view state lives in the address, so any chart, filter, comparison, or single record can be shared as a link.</li>
+          <li>Unit tests cover every metric and curve, and page tests drive the built viewer in Chromium against a fixed log.</li>
         </ul>
       </article>
-      <p class="project-note showcase-copy">Built to tune the decision layer of the <a href="/icoc/">Narrative Memory Engine</a>. Screenshots show synthetic support-ticket data; no real prompts or labels appear.</p>
+      <p class="project-note showcase-copy">Built to tune the decision layer of the <a href="/icoc/">Narrative Memory Engine</a>, whose test runs write every decision call as an s1scope record. Screenshots show synthetic support-ticket data; no real prompts or labels appear.</p>
     </section>
     <footer><a href="/#projects">← Back to projects</a></footer>
   </main>
